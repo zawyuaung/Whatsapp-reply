@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKK Exchange — Live Rates & Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Poppins', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4">
+  <main class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl p-5 space-y-5">
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div>
+        <h1 class="text-xl font-extrabold text-amber-400 tracking-wide">SKK EXCHANGE</h1>
+        <p class="text-xs text-slate-400">Fast & Transparent Currency Converter</p>
+      </div>
+      <span id="updated-badge" class="text-[11px] bg-emerald-950 text-emerald-300 border border-emerald-700/50 px-2.5 py-1 rounded-full">
+        Updated today
+      </span>
+    </div>
+
+    <!-- Pair Selector -->
+    <div>
+      <label for="pair-select" class="block text-xs text-slate-400 mb-1">Currency Pair</label>
+      <select id="pair-select" onchange="onPairChange()" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm font-semibold text-amber-300 focus:outline-none focus:border-amber-400">
+        <option value="MMK_IDR" selected>🇲🇲 MMK → 🇮🇩 IDR</option>
+        <option value="IDR_MMK">🇮🇩 IDR → 🇲🇲 MMK</option>
+        <option value="MMK_THB">🇲🇲 MMK → 🇹🇭 THB</option>
+        <option value="THB_MMK">🇹🇭 THB → 🇲🇲 MMK</option>
+        <option value="SGD_MMK">🇸🇬 SGD → 🇲🇲 MMK</option>
+        <option value="MMK_SGD">🇲🇲 MMK → 🇸🇬 SGD</option>
+      </select>
+    </div>
+
+    <!-- Rate Display -->
+    <div class="rounded-xl bg-slate-950 border border-amber-500/30 p-3.5 flex items-center justify-between">
+      <div>
+        <div id="rate-label" class="text-[11px] uppercase tracking-wider text-slate-400">Base Rate</div>
+        <div id="rate-value" class="text-xl font-extrabold text-amber-400">370,000</div>
+      </div>
+      <button type="button" onclick="swapPair()" class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 transition">
+        ⇄ Swap
+      </button>
+    </div>
+
+    <!-- Calculator Inputs -->
+    <div class="space-y-3">
+      <div>
+        <label id="send-label" for="send-amount" class="block text-xs text-slate-300 mb-1">You Send (MMK)</label>
+        <input id="send-amount" type="number" inputmode="decimal" value="500000" oninput="calculate('forward')" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-400" />
+      </div>
+
+      <div>
+        <label id="receive-label" for="receive-amount" class="block text-xs text-slate-300 mb-1">You Receive (IDR)</label>
+        <input id="receive-amount" type="number" inputmode="decimal" oninput="calculate('reverse')" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2.5 text-base font-bold text-emerald-300 focus:outline-none focus:border-amber-400" />
+      </div>
+    </div>
+
+    <!-- WhatsApp CTA -->
+    <a id="whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" class="block w-full text-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 text-sm shadow-lg transition">
+      💬 Book Exchange on WhatsApp
+    </a>
+
+    <!-- Footer Note -->
+    <p class="text-[11px] text-center text-slate-400 leading-relaxed">
+      Rates are subject to market movement before transfer confirmation.
+    </p>
+  </main>
+
+  <script>
+    // Replace with your active WhatsApp number (digits only, with country code)
+    const WHATSAPP_NUMBER = "6281386661075";
+
+    // Optional: point to your Google Apps Script / JSON endpoint if you want remote rate updates
+    const RATES_API_URL = "";
+
+    const PAIRS = {
+      MMK_IDR: { from: "MMK", to: "IDR", rate: 370000, unit: "per 100,000 MMK", calcForward: (a, r) => Math.round((a * r) / 100000), calcReverse: (b, r) => Math.round((b / r) * 100000) },
+      IDR_MMK: { from: "IDR", to: "MMK", rate: 397000, unit: "per 100,000 MMK", calcForward: (a, r) => Math.round((a / r) * 100000), calcReverse: (b, r) => Math.round((b * r) / 100000) },
+      MMK_THB: { from: "MMK", to: "THB", rate: 1150, unit: "per 100,000 MMK", calcForward: (a, r) => Number(((a / 100000) * r).toFixed(2)), calcReverse: (b, r) => Math.round((b / r) * 100000) },
+      THB_MMK: { from: "THB", to: "MMK", rate: 1170, unit: "per 100,000 MMK", calcForward: (a, r) => Math.round((a / r) * 100000), calcReverse: (b, r) => Number(((b / 100000) * r).toFixed(2)) },
+      SGD_MMK: { from: "SGD", to: "MMK", rate: 3250, unit: "per 1 SGD", calcForward: (a, r) => Math.round(a * r), calcReverse: (b, r) => Number((b / r).toFixed(2)) },
+      MMK_SGD: { from: "MMK", to: "SGD", rate: 3300, unit: "per 1 SGD", calcForward: (a, r) => Number((a / r).toFixed(2)), calcReverse: (b, r) => Math.round(b * r) }
+    };
+
+    const REVERSE_MAP = {
+      MMK_IDR: "IDR_MMK",
+      IDR_MMK: "MMK_IDR",
+      MMK_THB: "THB_MMK",
+      THB_MMK: "MMK_THB",
+      SGD_MMK: "MMK_SGD",
+      MMK_SGD: "SGD_MMK"
+    };
+
+    function formatNum(num) {
+      return Number(num || 0).toLocaleString("en-US");
+    }
+
+    function onPairChange() {
+      const key = document.getElementById("pair-select").value;
+      const cfg = PAIRS[key];
+      document.getElementById("rate-label").textContent = `Rate (${cfg.unit})`;
+      document.getElementById("rate-value").textContent = formatNum(cfg.rate);
+      document.getElementById("send-label").textContent = `You Send (${cfg.from})`;
+      document.getElementById("receive-label").textContent = `You Receive (${cfg.to})`;
+      calculate("forward");
+    }
+
+    function swapPair() {
+      const select = document.getElementById("pair-select");
+      const nextKey = REVERSE_MAP[select.value];
+      if (nextKey) {
+        select.value = nextKey;
+        onPairChange();
+      }
+    }
+
+    function calculate(direction) {
+      const key = document.getElementById("pair-select").value;
+      const cfg = PAIRS[key];
+      const sendEl = document.getElementById("send-amount");
+      const recvEl = document.getElementById("receive-amount");
+
+      if (direction === "forward") {
+        const amt = parseFloat(sendEl.value) || 0;
+        const out = cfg.calcForward(amt, cfg.rate);
+        recvEl.value = out;
+        updateWhatsAppLink(cfg, amt, out);
+      } else {
+        const target = parseFloat(recvEl.value) || 0;
+        const need = cfg.calcReverse(target, cfg.rate);
+        sendEl.value = need;
+        updateWhatsAppLink(cfg, need, target);
+      }
+    }
+
+    function updateWhatsAppLink(cfg, sendAmt, recvAmt) {
+      const msg = `Hello SKK Exchange, I want to exchange ${formatNum(sendAmt)} ${cfg.from} to ${formatNum(recvAmt)} ${cfg.to} at rate ${formatNum(cfg.rate)}.`;
+      document.getElementById("whatsapp-link").href =
+        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    }
+
+    async function loadRemoteRates() {
+      if (!RATES_API_URL) return;
+      try {
+        const res = await fetch(RATES_API_URL);
+        if (!res.ok) return;
+        const data = await res.json();
+        Object.keys(data).forEach((k) => {
+          if (PAIRS[k] && Number(data[k]) > 0) {
+            PAIRS[k].rate = Number(data[k]);
+          }
+        });
+        document.getElementById("updated-badge").textContent = "Live Synced";
+        onPairChange();
+      } catch (_) {
+        // Keep fallback rates if offline or unreachable
+      }
+    }
+
+    onPairChange();
+    loadRemoteRates();
+  </script>
+</body>
+</html>
